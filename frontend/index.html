@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BactoPainter</title>
+    <script src="https://cdn.jsdelivr.net/npm/p5@1.9.0/lib/p5.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #0a0a0a;
+            font-family: 'Courier New', monospace;
+            color: #ccc;
+        }
+        #controls {
+            margin-bottom: 20px;
+        }
+        .control-row {
+            margin-bottom: 8px;
+        }
+        .control-row label {
+            margin-right: 15px;
+        }
+        select, button, input {
+            background: #222;
+            color: #fff;
+            border: 1px solid #444;
+            padding: 6px 10px;
+            margin-right: 8px;
+            cursor: pointer;
+        }
+        input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            vertical-align: middle;
+        }
+        #info {
+            margin-top: 20px;
+            font-size: 12px;
+        }
+        #canvas-container {
+            display: inline-block;
+            vertical-align: top;
+        }
+        #hoverInfo {
+            display: none;
+            padding: 10px;
+            background: #1a1a1a;
+            border: 1px solid #444;
+            border-radius: 4px;
+            font-size: 12px;
+            line-height: 1.5;
+            width: 200px;
+            vertical-align: top;
+            margin-left: 15px;
+        }
+        #hoverInfo b {
+            color: #fff;
+            font-size: 14px;
+        }
+        #main-content {
+            display: flex;
+            align-items: flex-start;
+        }
+        .row-label {
+            display: inline-block;
+            width: 70px;
+            color: #888;
+            font-size: 11px;
+        }
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <h1>BactoPainter</h1>
+    <div id="controls">
+        <!-- Row 1: Import data -->
+        <div class="control-row">
+            <span class="row-label">Import:</span>
+            <input type="file" id="fileInput" accept=".tsv,.txt" multiple>
+            <button id="clearGenomes">Clear All</button>
+        </div>
+
+        <!-- Row 2: Canvas size -->
+        <div class="control-row">
+            <span class="row-label">Canvas:</span>
+            <label>Width:
+                <input type="range" id="canvasWidth" min="400" max="2000" value="800">
+                <span id="canvasWidthValue">800px</span>
+            </label>
+            <label>Height:
+                <input type="range" id="heightMultiplier" min="1" max="10" value="1" step="0.5">
+                <span id="heightMultiplierValue">1x</span>
+            </label>
+        </div>
+
+        <!-- Row 3: Layout options -->
+        <div class="control-row">
+            <span class="row-label">Layout:</span>
+            <label>
+                <select id="layout">
+                    <option value="grid">Grid</option>
+                    <option value="linear">Linear Barcode</option>
+                    <option value="spiral">Spiral</option>
+                    <option value="circular">Circular Chromosome</option>
+                </select>
+            </label>
+            <label>Multi:
+                <select id="multiLayout">
+                    <option value="side">Side by Side</option>
+                    <option value="stack">Stacked</option>
+                </select>
+            </label>
+            <label id="genomesPerRowLabel">Genomes/Row:
+                <input type="number" id="genomesPerRow" min="1" max="10" value="" placeholder="auto" style="width: 60px;">
+            </label>
+            <label id="sortGenomesLabel">Order:
+                <select id="sortGenomes">
+                    <option value="loaded">Load order</option>
+                    <option value="name">Name (A→Z)</option>
+                    <option value="name-desc">Name (Z→A)</option>
+                    <option value="size">Size (small→large)</option>
+                    <option value="size-desc">Size (large→small)</option>
+                    <option value="genes">Genes (few→many)</option>
+                    <option value="genes-desc">Genes (many→few)</option>
+                </select>
+            </label>
+        </div>
+
+        <!-- Row 4: Size controls -->
+        <div class="control-row">
+            <span class="row-label">Size:</span>
+            <label>Cell Size:
+                <input type="range" id="cellSize" min="1" max="50" value="8">
+            </label>
+            <label id="cellsPerRowLabel">Cells/Row:
+                <input type="number" id="cellsPerRow" min="1" max="500" value="" placeholder="auto" style="width: 60px;">
+            </label>
+            <label id="lineSpacingLabel">Line Gap:
+                <input type="range" id="lineSpacing" min="20" max="100" value="40">
+            </label>
+            <label>
+                <input type="checkbox" id="weightBySize"> Weight by gene size
+            </label>
+            <label id="ringDepthLabel">
+                <input type="checkbox" id="ringDepth"> Extend ring inward
+            </label>
+        </div>
+
+        <!-- Row 5: Color controls -->
+        <div class="control-row">
+            <span class="row-label">Color:</span>
+            <label>Hue Shift:
+                <input type="range" id="hueShift" min="0" max="360" value="0">
+                <span id="hueShiftValue">0°</span>
+            </label>
+        </div>
+
+        <!-- Row 6: Export -->
+        <div class="control-row">
+            <span class="row-label">Export:</span>
+            <button id="save">Save PNG</button>
+            <button id="saveHQ">Save HQ PNG</button>
+            <label>Scale:
+                <select id="exportScale">
+                    <option value="2">2x</option>
+                    <option value="3">3x</option>
+                    <option value="4" selected>4x</option>
+                    <option value="6">6x</option>
+                    <option value="8">8x</option>
+                </select>
+            </label>
+        </div>
+
+        <small id="colorModeInfo" style="color: #888;"></small>
+    </div>
+    <div id="main-content">
+        <div id="canvas-container"></div>
+        <div id="hoverInfo"></div>
+    </div>
+    <div id="info"></div>
+    <script src="sketch.js"></script>
+</body>
+</html>
